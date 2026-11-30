@@ -65,6 +65,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 }
 const errors: Record<string, string> = {
   mfa_required: "Enter a fresh code from your authenticator app.",
+  activation_required: "You are still using a temporary password. Activate your account by choosing your own password.",
   role_not_allowed:
     "An active Sales Partner or Sales Team Lead membership is required. Contact your administrator.",
   wrong_password: "The password is incorrect.",
@@ -127,6 +128,10 @@ export function AuthPage({ mode }: { mode: string }) {
         });
         const code = out?.code || out?.error;
         if (code) {
+          if (code === "activation_required") {
+            router.push(`/activate?email=${encodeURIComponent(b.email)}&error=activation_required`);
+            return;
+          }
           if (code === "mfa_required") setMfa(true);
           throw new Error(
             errors[code] || "Could not sign in. Check your credentials.",
