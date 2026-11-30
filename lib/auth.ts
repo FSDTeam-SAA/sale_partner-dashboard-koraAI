@@ -66,6 +66,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             );
           }
 
+          // Invited staff still on a temporary password must activate (choose their own password) first.
+          if (data.data.mustChangePassword === true) throw new DashboardCredentialsError("activation_required");
+
           const contextResponse = await fetch(
             `${process.env.NEXT_PUBLIC_BASE_URL}/sales-experience/context`,
             {
