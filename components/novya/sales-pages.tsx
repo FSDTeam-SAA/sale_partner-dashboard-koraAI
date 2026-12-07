@@ -25,6 +25,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Area,
   AreaChart,
@@ -1152,11 +1153,98 @@ export function LeadRecord({ id }: { id: string }) {
     </>
   );
 }
+// Sales Partner -> Business Owner: create the owner's dashboard login for a
+// referred Organization. The owner receives a one-time setup link by email.
+type OwnerInvitation = {
+  state?: "none" | "pending" | "expired" | "accepted";
+  sentAt?: string;
+  expiresAt?: string;
+  acceptedAt?: string;
+};
+function OwnerAccountCard({ org, owner }: { org: Entity; owner?: Entity | null }) {
+  const m = useSalesMutation(),
+    [open, setOpen] = useState(false),
+    contact = org.contacts?.[0] || {},
+    invitation = ((owner as { invitation?: OwnerInvitation } | null | undefined)?.invitation || {}) as OwnerInvitation,
+    accepted = invitation.state === "accepted";
+  const done = (result: Entity) => {
+    const sent = (result as unknown as { invitation?: { status: string; message: string } }).invitation;
+    if (!sent) return;
+    if (sent.status === "sent") toast.success(sent.message);
+    else toast.error(sent.message);
+  };
+  const status =
+    invitation.state === "accepted"
+      ? (["Account active", `Set up on ${date(invitation.acceptedAt)}`] as const)
+      : invitation.state === "pending"
+        ? (["Invitation pending", `Sent ${date(invitation.sentAt)} · link expires ${date(invitation.expiresAt)}`] as const)
+        : invitation.state === "expired"
+          ? (["Invitation expired", `Expired ${date(invitation.expiresAt)} · send a new invitation`] as const)
+          : (["Not invited", "Send an invitation so the owner can set a password"] as const);
+  return (
+    <Card title="Business owner login">
+      {owner ? (
+        <>
+          <DetailRows
+            rows={[
+              ["Owner", owner.name || "—"],
+              ["Login email", owner.email || "—"],
+              ["Phone", owner.phoneNumber || "—"],
+              ["Status", <Badge key="s" tone={accepted ? "green" : invitation.state === "pending" ? "amber" : "red"}>{status[0]}</Badge>],
+            ]}
+          />
+          <p className="nv-caption">{status[1]}</p>
+          {!accepted && (
+            <Button
+              disabled={m.isPending}
+              onClick={async () =>
+                done(await m.mutateAsync({ path: `/organizations/${org._id}/owner/invite`, body: {} }))
+              }
+            >
+              {m.isPending ? "Sending…" : "Resend invitation"}
+            </Button>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="nv-caption">
+            No owner login yet. Create it and the owner gets an email with a
+            link to set their password and open the Business dashboard.
+          </p>
+          <Button primary onClick={() => setOpen(true)}>
+            <Plus size={14} /> Create owner login
+          </Button>
+        </>
+      )}
+      <FormModal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Create business owner login"
+        description={`Creates the owner account for ${org.name} and emails them a one-time setup link (valid 7 days). You never see their password.`}
+        submit="Create login"
+        busy={m.isPending}
+        onSubmit={async (b) =>
+          done(
+            await m.mutateAsync({
+              path: `/organizations/${org._id}/owner`,
+              body: { name: b.name, email: b.email, phoneNumber: b.phoneNumber },
+            }),
+          )
+        }
+      >
+        <Field label="Owner name" name="name" defaultValue={contact.name} required />
+        <Field label="Login email" name="email" type="email" defaultValue={contact.email} required />
+        <Field label="Phone" name="phoneNumber" defaultValue={contact.phone} />
+      </FormModal>
+    </Card>
+  );
+}
 export function OrganizationsPage({ id }: { id?: string }) {
   const q = useSales<
       | Entity[]
       | {
           organization: Entity;
+          owner?: Entity | null;
           leads: Entity[];
           contracts: Entity[];
           accruals: Entity[];
@@ -1311,6 +1399,7 @@ export function OrganizationsPage({ id }: { id?: string }) {
                     ]}
                   />
                 </Card>
+                <OwnerAccountCard org={org} owner={detail?.owner} />
                 <Card title="Authorized commercial view">
                   <p className="nv-caption">
                     Company billing, platform configuration and tenant

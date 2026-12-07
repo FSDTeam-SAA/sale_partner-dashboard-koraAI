@@ -635,6 +635,9 @@ option {
   flex: 1;
   min-width: 0;
 }
+.nv-list-row > .nv-more {
+  flex: none;
+}
 .nv-list-row strong {
   display: block;
   font-size: 11px;
@@ -909,6 +912,11 @@ option {
 }
 .nv-record-head > div {
   flex: 1;
+}
+/* The More menu is also a div child; keep it button-sized so its dropdown
+   anchors under the ⋯ button instead of the far edge of the header. */
+.nv-record-head > .nv-more {
+  flex: none;
 }
 .nv-record-head h1 {
   font-size: 22px;

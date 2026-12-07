@@ -16,6 +16,7 @@ export interface Entity {
   company?: string;
   email?: string;
   phone?: string;
+  phoneNumber?: string;
   website?: string;
   address?: string;
   source?: string;
