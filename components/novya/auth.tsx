@@ -73,6 +73,7 @@ const errors: Record<string, string> = {
   email_not_verified: "Verify your work email before signing in.",
   session_required: "Sign in to continue.",
   session_expired: "Your session expired. Sign in again.",
+  reauth_required: "Sign in again to confirm it's you.",
   auth_service_unavailable:
     "The sign-in service is unavailable. Please try again.",
 };
@@ -254,7 +255,7 @@ export function AuthPage({ mode }: { mode: string }) {
                 name="password"
                 type={show ? "text" : "password"}
                 required
-                minLength={login ? 1 : 10}
+                minLength={login ? 1 : 8}
                 autoComplete={login ? "current-password" : "new-password"}
               />
               <button

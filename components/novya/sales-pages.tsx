@@ -100,12 +100,16 @@ export function LeadForm({
         m.mutateAsync({
           path: lead ? `/leads/${lead._id}` : "/leads",
           method: lead ? "patch" : "post",
-          body: {
-            ...b,
-            website: initial?.website,
-            source: initial?.source || "manual",
-            estimatedValue: Number(b.estimatedValue || 0),
-          },
+          // Editing keeps the lead's original source and website; only capture sets them.
+          body: lead
+            ? { ...b, estimatedValue: Number(b.estimatedValue || 0) }
+            : {
+                ...b,
+                website: initial?.website,
+                source: initial?.source || "manual",
+                territory_id: (initial as { territory_id?: string } | undefined)?.territory_id || undefined,
+                estimatedValue: Number(b.estimatedValue || 0),
+              },
         })
       }
     >
@@ -171,9 +175,8 @@ export function OverviewPage({
       (l) => !["won", "lost", "disqualified"].includes(l.status || ""),
     ),
     value = active.reduce((s, l) => s + (l.estimatedValue || 0), 0),
-    earned = (d?.accruals || [])
-      .filter((a) => a.status === "paid")
-      .reduce((s, a) => s + (a.amount || 0), 0),
+    // Server total, counted the same way as on the Commissions page.
+    earned = (d as { paidTotal?: number } | undefined)?.paidTotal ?? 0,
     won = leads.filter((l) => l.status === "won").length;
   return (
     <>
@@ -433,9 +436,13 @@ export function LeadsPage({
       pool ? "/pool" : team ? "/leads?team=true" : "/leads",
     ),
     [term, setTerm] = useState(""),
-    [stage, setStage] = useState("all"),
-    [create, setCreate] = useState(false),
     params = useSearchParams(),
+    // Stage links (/pipeline?stage=offer) open with that stage selected.
+    [stage, setStage] = useState(() => {
+      const linked = stageOf(params.get("stage")?.toLowerCase() || "");
+      return linked && stages.includes(linked) ? linked : "all";
+    }),
+    [create, setCreate] = useState(false),
     [dismiss, setDismiss] = useState(false),
     m = useSalesMutation(),
     ctx = useSales<SalesContext>("/context"),
@@ -695,7 +702,9 @@ export function LeadRecord({ id }: { id: string }) {
     [operation] = useState(() => crypto.randomUUID());
   const l = q.data?.lead,
     offers = q.data?.offers || [],
-    activity = q.data?.activity || [];
+    activity = q.data?.activity || [],
+    // The server converts only Leads that are qualified or further along.
+    convertible = ["qualified", "discovery", "offer", "proposal", "negotiation"].includes(l?.status || "");
   return (
     <>
       <Back href="/leads">Back to Leads</Back>
@@ -725,10 +734,9 @@ export function LeadRecord({ id }: { id: string }) {
                     label: "Create follow-up",
                     action: () => router.push(`/tasks/new?lead=${id}`),
                   },
-                  {
-                    label: "Convert to Organization",
-                    action: () => setDialog("convert"),
-                  },
+                  ...(convertible
+                    ? [{ label: "Convert to Organization", action: () => setDialog("convert") }]
+                    : []),
                 ]}
               />
             </div>
@@ -950,11 +958,13 @@ export function LeadRecord({ id }: { id: string }) {
                   </p>
                   <Button
                     onClick={() => setDialog("convert")}
-                    disabled={!!l.converted_to_org_id}
+                    disabled={!!l.converted_to_org_id || !convertible}
                   >
                     {l.converted_to_org_id
                       ? "Already converted"
-                      : "Convert & hand off"}
+                      : convertible
+                        ? "Convert & hand off"
+                        : "Qualify the Lead first"}
                   </Button>
                 </Card>
               </div>
@@ -1040,13 +1050,19 @@ export function LeadRecord({ id }: { id: string }) {
               onClose={() => setDialog("")}
               title="Change Lead stage"
               description="Record the commercial outcome. Organization conversion handles Won."
-              onSubmit={(b) =>
-                m.mutateAsync({
+              onSubmit={(b) => {
+                // The server requires a reason for Lost / Disqualified and for reopening a closed Lead.
+                const closed = ["won", "lost", "disqualified"].includes(stageOf(l.status) || "");
+                if ((["lost", "disqualified"].includes(b.status) || (closed && b.status !== stageOf(l.status))) && !b.reason?.trim()) {
+                  toast.error("Add a reason for this stage change.");
+                  return Promise.reject(new Error("Reason required"));
+                }
+                return m.mutateAsync({
                   path: `/leads/${id}`,
                   method: "patch",
                   body: b,
-                })
-              }
+                });
+              }}
             >
               <Field
                 label="Stage"
@@ -1056,7 +1072,7 @@ export function LeadRecord({ id }: { id: string }) {
                   .filter((s) => s !== "won")
                   .map((s) => ({ value: s, label: label(s) }))}
               />
-              <Field label="Reason" name="reason" type="textarea" />
+              <Field label="Reason (required for Lost, Disqualified or reopening)" name="reason" type="textarea" />
             </FormModal>
             <FormModal
               open={dialog === "offer"}
@@ -1166,7 +1182,8 @@ function OwnerAccountCard({ org, owner }: { org: Entity; owner?: Entity | null }
     [open, setOpen] = useState(false),
     contact = org.contacts?.[0] || {},
     invitation = ((owner as { invitation?: OwnerInvitation } | null | undefined)?.invitation || {}) as OwnerInvitation,
-    accepted = invitation.state === "accepted";
+    accepted = invitation.state === "accepted",
+    canInvite = (owner as { canInvite?: boolean } | null | undefined)?.canInvite;
   const done = (result: Entity) => {
     const sent = (result as unknown as { invitation?: { status: string; message: string } }).invitation;
     if (!sent) return;
@@ -1194,14 +1211,17 @@ function OwnerAccountCard({ org, owner }: { org: Entity; owner?: Entity | null }
             ]}
           />
           <p className="nv-caption">{status[1]}</p>
-          {!accepted && (
+          {!accepted && canInvite === false && (
+            <p className="nv-caption">This owner account was not created by your Sales team, so invitations are sent by its administrator.</p>
+          )}
+          {!accepted && canInvite !== false && (
             <Button
               disabled={m.isPending}
               onClick={async () =>
                 done(await m.mutateAsync({ path: `/organizations/${org._id}/owner/invite`, body: {} }))
               }
             >
-              {m.isPending ? "Sending…" : "Resend invitation"}
+              {m.isPending ? "Sending…" : invitation.state === "none" || !invitation.state ? "Send invitation" : "Resend invitation"}
             </Button>
           )}
         </>
@@ -1739,14 +1759,7 @@ export function AnalyticsPage({
               />
               <Metric
                 label="Paid"
-                value={money(
-                  (c.data?.legacy || [])
-                    .filter((e) => e.status === "paid")
-                    .reduce((s, e) => s + (e.commission || 0), 0) +
-                    rows
-                      .filter((a) => a.status === "paid")
-                      .reduce((s, a) => s + (a.amount || 0), 0),
-                )}
+                value={money((c.data as { paidTotal?: number } | undefined)?.paidTotal ?? 0)}
               />
             </Metrics>
             <Tabs
