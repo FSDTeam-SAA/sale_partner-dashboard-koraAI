@@ -683,7 +683,8 @@ export function SettingsPage({
           </>
         ) : section === "connections" ? (
           <div className="nv-grid-equal">
-            {["gmail", "outlook"].map((provider) => {
+            {/* Outlook needs a Microsoft app registration and a Graph mail integration; only Gmail is offered until then. */}
+            {["gmail"].map((provider) => {
               const c = connections.data?.find((c) => c.provider === provider);
               return (
                 <Card

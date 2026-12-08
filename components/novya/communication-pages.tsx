@@ -57,6 +57,7 @@ interface Event {
   location?: string;
   meetingUrl?: string;
   kind: string;
+  owner_id?: string | { _id?: string };
 }
 export function CalendarPage() {
   const q = useSales<Event[]>("/calendar"),
@@ -67,7 +68,10 @@ export function CalendarPage() {
     [modal, setModal] = useState(false),
     [dismiss, setDismiss] = useState(false),
     [selected, setSelected] = useState<Event>(),
-    [edit, setEdit] = useState(false);
+    [edit, setEdit] = useState(false),
+    { data: session } = useSession();
+  const ownerOf = (e?: Event) => (typeof e?.owner_id === "object" ? e?.owner_id?._id : e?.owner_id),
+    mine = !!selected && ownerOf(selected) === session?.user?._id;
   const week = startOfWeek(current, { weekStartsOn: 1 }),
     days = Array.from({ length: 7 }, (_, i) => addDays(week, i)),
     monthStart = startOfWeek(startOfMonth(current), { weekStartsOn: 1 }),
@@ -416,6 +420,8 @@ export function CalendarPage() {
               Join meeting <ArrowUpRight size={13} />
             </a>
           )}
+          {/* Only your own events can be changed; events you attend are read-only. */}
+          {mine && (
           <Button
             onClick={() => {
               setEdit(true);
@@ -424,8 +430,11 @@ export function CalendarPage() {
           >
             Edit event
           </Button>
+          )}
+          {mine && (
           <Button
             onClick={async () => {
+              if (!window.confirm("Cancel this event?")) return;
               await m.mutateAsync({
                 path: `/calendar/${selected?._id}`,
                 method: "delete",
@@ -435,6 +444,7 @@ export function CalendarPage() {
           >
             Cancel event
           </Button>
+          )}
           <Button href="/tasks/new">Create follow-up</Button>
         </div>
       </Modal>

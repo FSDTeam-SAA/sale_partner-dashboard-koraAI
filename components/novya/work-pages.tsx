@@ -143,15 +143,18 @@ export function TasksPage({
     </>
   );
   async function save(b: Record<string, string>) {
-    const clean = Object.fromEntries(
+    const clean: Record<string, string | null> = Object.fromEntries(
       Object.entries(b).filter(([, v]) => v !== ""),
     );
+    // Editing with an empty due date clears it.
+    if (task && !b.dueDate) clean.dueDate = null;
     await m.mutateAsync({
       path: task ? `/tasks/${task._id}` : "/tasks",
       method: task ? "patch" : "post",
       body: clean,
     });
-    router.push(team ? "/team/tasks" : "/tasks");
+    // After an edit, return to the task; after creating, to the list.
+    router.push(task ? `/tasks/${task._id}` : team ? "/team/tasks" : "/tasks");
   }
   if (creating)
     return (

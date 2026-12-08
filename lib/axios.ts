@@ -18,12 +18,32 @@ const sessionRetryDelays = [0, 100, 250, 500, 1000];
 
 let signOutRequest: Promise<void> | null = null;
 
-const signOutOnce = (error = "session_expired") => {
+const signOutOnce = (error = "session_expired", returnTo?: string) => {
   if (!signOutRequest) {
-    signOutRequest = signOut({ callbackUrl: `/login?error=${error}` }).then(() => undefined);
+    const back = returnTo ? `&callbackUrl=${encodeURIComponent(returnTo)}` : "";
+    signOutRequest = signOut({ callbackUrl: `/login?error=${error}${back}` }).then(() => undefined);
   }
 
   return signOutRequest;
+};
+
+// 401 messages that mean the session itself is gone (sign out).
+const endedSessionMessages = [
+  "User not found",
+  "Token not found",
+  "Invalid or expired token",
+  "Session revoked. Sign in again.",
+];
+// Sensitive actions need a sign-in from the last 10 minutes: offer to sign in again
+// and come back to the same page, instead of signing out or failing silently.
+const isFreshAuthError = (message?: string) => typeof message === "string" && message.startsWith("Fresh authentication required");
+let reauthAsked = false;
+const askToSignInAgain = async () => {
+  if (typeof window === "undefined" || reauthAsked) return;
+  reauthAsked = true;
+  const ok = window.confirm("For your security, this action needs a recent sign-in (within the last 10 minutes).\n\nSign in again now? You will come back to this page.");
+  reauthAsked = false;
+  if (ok) await signOutOnce("reauth_required", window.location.pathname + window.location.search);
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -73,6 +93,12 @@ const isExpiredJwt = (token: string) => {
 };
 
 api.interceptors.request.use(async (config) => {
+  // The instance default is JSON; axios would turn a FormData body into JSON and drop
+  // its files. Let the browser set multipart/form-data (with boundary) instead.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete("Content-Type");
+  }
+
   if (isPublicApiRequest(config.url)) {
     return config;
   }
@@ -98,12 +124,11 @@ api.interceptors.response.use(
     const accessToken = session?.accessToken;
     const message = error.response?.data?.message;
     const tokenIsExpired = accessToken ? isExpiredJwt(accessToken) : false;
-    const shouldSignOut =
-      error.response?.status === 401 &&
-      !isPublicApiRequest(error.config?.url) &&
-      (tokenIsExpired || message === "User not found");
+    const unauthorized = error.response?.status === 401 && !isPublicApiRequest(error.config?.url);
 
-    if (shouldSignOut) {
+    if (unauthorized && isFreshAuthError(message)) {
+      await askToSignInAgain();
+    } else if (unauthorized && (tokenIsExpired || endedSessionMessages.includes(message))) {
       await signOutOnce();
     }
     return Promise.reject(error);
