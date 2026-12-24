@@ -48,7 +48,7 @@ export function ProspectPage() {
         error={territories.error}
         retry={() => territories.refetch()}
       >
-        <div className="nv-prospect-layout">
+        <div className="nv-prospect-layout fit-grow">
           <Card
             title="Prospect results"
             description={`${candidates.length} provider candidates · no automatic capture`}

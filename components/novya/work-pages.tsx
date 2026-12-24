@@ -1,4 +1,5 @@
 "use client";
+import { FitList } from "./fit";
 import {
   date,
   label,
@@ -640,7 +641,7 @@ export function WorkflowsPage({ actions = false }: { actions?: boolean }) {
             title="Your sales workflows"
             description="Prepared around the commercial work you can perform."
           >
-            <div className="nv-course-grid">
+            <FitList className="nv-course-grid" noun="workflows">
               {templates.data
                 ?.filter((t) =>
                   t.name?.toLowerCase().includes(search.toLowerCase()),
@@ -661,7 +662,7 @@ export function WorkflowsPage({ actions = false }: { actions?: boolean }) {
                     </button>
                   );
                 })}
-            </div>
+            </FitList>
           </Card>
         ) : (
           <Card

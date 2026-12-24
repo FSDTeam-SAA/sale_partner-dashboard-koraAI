@@ -1,4 +1,6 @@
 "use client";
+import { KoraSphere } from "@/components/novya/kora-sphere";
+import { FitList, FitPager, useRowSlice } from "./fit";
 import { date, useSales, useSalesMutation, type Entity } from "@/lib/sales";
 import {
   ArrowRight,
@@ -56,7 +58,9 @@ export function AssistantPage({
     [brainTab, setBrainTab] = useState("Graph"),
     [selected, setSelected] = useState<Entity>(),
     [move, setMove] = useState<Entity>(),
-    fileRef = useRef<HTMLInputElement>(null);
+    fileRef = useRef<HTMLInputElement>(null),
+    [folderGrid, setFolderGrid] = useState<HTMLDivElement | null>(null),
+    folderRow = useRowSlice(folderGrid, folders.data || [], { minWidth: 220 });
   async function send() {
     if (!draft.trim() || m.isPending) return;
     const result = await m.mutateAsync({
@@ -146,8 +150,9 @@ export function AssistantPage({
           retry={() => conversations.refetch()}
         >
           {section === "folders" && !id && (
-            <div className="nv-file-grid" style={{ marginBottom: 25 }}>
-              {folders.data?.map((f) => (
+            <div className="nv-folder-strip">
+            <div className="nv-file-grid" ref={setFolderGrid} style={folderRow.gridStyle}>
+              {folderRow.visible.map((f) => (
                 <Card
                   key={f._id}
                   title={f.name}
@@ -178,6 +183,8 @@ export function AssistantPage({
                 </Card>
               ))}
             </div>
+            <FitPager {...folderRow} noun="folders" />
+            </div>
           )}
           <Card
             title={
@@ -185,7 +192,7 @@ export function AssistantPage({
             }
           >
             {rows.length ? (
-              rows.map((c) => (
+              <FitList noun="conversations">{rows.map((c) => (
                 <div className="nv-list-row" key={c._id}>
                   <MessageSquare size={15} />
                   <div>
@@ -207,7 +214,7 @@ export function AssistantPage({
                     ]}
                   />
                 </div>
-              ))
+              ))}</FitList>
             ) : (
               <Empty
                 title="A little space for your next idea"
@@ -289,43 +296,7 @@ export function AssistantPage({
             <Card>
               {brainTab === "Graph" ? (
                 <div className="nv-brain">
-                  <svg viewBox="0 0 600 390">
-                    <circle
-                      cx="300"
-                      cy="195"
-                      r="70"
-                      fill="none"
-                      stroke="#25364c"
-                    />
-                    <circle
-                      cx="300"
-                      cy="195"
-                      r="115"
-                      fill="none"
-                      stroke="#1f2e42"
-                    />
-                    <circle
-                      cx="300"
-                      cy="195"
-                      r="155"
-                      fill="none"
-                      stroke="#1a283d"
-                    />
-                    {Array.from({ length: 65 }, (_, i) => {
-                      const angle = i * 2.4,
-                        radius = 30 + ((i * 17) % 135);
-                      return (
-                        <circle
-                          key={i}
-                          cx={300 + Math.cos(angle) * radius}
-                          cy={195 + Math.sin(angle) * radius}
-                          r={i % 5 === 0 ? 2 : 1}
-                          fill={i % 4 === 0 ? "#a6c7ff" : "#526c93"}
-                        />
-                      );
-                    })}
-                  </svg>
-                  <div className="nv-orb" />
+                  <KoraSphere />
                   {(categories.length
                     ? categories
                     : [

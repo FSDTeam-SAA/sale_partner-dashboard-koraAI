@@ -1,0 +1,23 @@
+/*
+ * One look for every floating surface: dialogs (Modal / FormModal, radix Dialog) and menus
+ * (More, profile, notifications, universal +). Loaded after novya.css so page styles cannot drift.
+ */
+.nv-modal{background:#0b121b!important;background-image:none!important;border:1px solid #2b3948!important;border-radius:12px!important;box-shadow:0 24px 70px rgba(0,0,0,.65)!important;color:#e4edf7!important;padding:24px!important;scrollbar-width:thin;scrollbar-color:#2a3340 transparent}
+.nv-modal h2{font-size:18px;font-weight:600;letter-spacing:-.2px;color:#eef3f9}
+.nv-modal p[id]{color:#8d9bb0}
+.nv-modal .nv-field input,.nv-modal .nv-field textarea,.nv-modal .nv-field select,.nv-modal .nv-input{background:#0c141d;border-color:#2a3746;border-radius:7px;color:#d7e0e9}
+.nv-modal .nv-field input:focus,.nv-modal .nv-field textarea:focus,.nv-modal .nv-field select:focus,.nv-modal .nv-input:focus{border-color:#6388b7;outline:none}
+.nv-modal .nv-modal-footer{border-top-color:#22303e}
+.nv-modal .nv-button:not(.nv-primary){background:#111923;border-color:#2b3744;color:#d7e1ec}
+.nv-modal .nv-button:not(.nv-primary):hover{background:#1e2a37;border-color:#3b4a5a}
+/* Dialog backdrop */
+[data-slot=dialog-overlay],.fixed.inset-0[data-state]{background:rgba(2,5,9,.72)!important;backdrop-filter:blur(2px)}
+
+.nv-menu{background:#0e151e!important;background-image:none!important;border:1px solid #2b3948!important;border-radius:11px!important;box-shadow:0 18px 50px rgba(0,0,0,.6)!important;padding:6px}
+.nv-menu>a,.nv-menu>button{color:#cdd6e2;padding:9px 10px}
+.nv-menu>a:hover,.nv-menu>button:hover,.nv-menu>a:focus-visible,.nv-menu>button:focus-visible{background:#1d2630;color:#fff}
+.nv-menu-caption{border-bottom-color:#27313c}
+/* Native select popups follow the dark theme. */
+.nv-shell select,.nv-app select,.nv-modal select{color-scheme:dark}
+.nv-app option{background:#0e151e;color:#d7e0e9}
+.nv-menu-floating{z-index:95;top:auto}

@@ -26,6 +26,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { FitList } from "./fit";
 import {
   Area,
   AreaChart,
@@ -249,7 +250,7 @@ export function OverviewPage({
                 </Button>
               }
             >
-              <div className="nv-goal">
+              <div className="nv-goal nv-goal-main">
                 <strong>{money(value)}</strong>
                 <span className="nv-caption"> potential commercial value</span>
                 <Progress
@@ -293,7 +294,7 @@ export function OverviewPage({
                 </Button>
               </div>
               {active.length ? (
-                active.slice(0, 5).map((l) => (
+                <FitList noun="leads" cacheKey={`overview-leads-${team}`}>{active.map((l) => (
                   <Link
                     className="nv-list-row"
                     key={l._id}
@@ -311,7 +312,7 @@ export function OverviewPage({
                       {l.nextActionAt ? date(l.nextActionAt) : "Review"}
                     </Badge>
                   </Link>
-                ))
+                ))}</FitList>
               ) : (
                 <Empty
                   title="Your next opportunity starts here"
@@ -334,7 +335,7 @@ export function OverviewPage({
               }
             >
               {d?.tasks.length ? (
-                d.tasks.slice(0, 5).map((t) => (
+                <FitList noun="tasks" cacheKey={`overview-tasks-${team}`}>{d.tasks.map((t) => (
                   <Link
                     href={`/tasks/${t._id}`}
                     className="nv-list-row"
@@ -353,7 +354,7 @@ export function OverviewPage({
                     </div>
                     <small>{date(t.dueDate)}</small>
                   </Link>
-                ))
+                ))}</FitList>
               ) : (
                 <Empty
                   title="A clear day ahead"
@@ -367,7 +368,7 @@ export function OverviewPage({
               description="Your commercial relationships"
             >
               {d?.organizations.length ? (
-                d.organizations.slice(0, 4).map((o) => (
+                d.organizations.slice(0, 3).map((o) => (
                   <Link
                     href={`/organizations/${o._id}`}
                     className="nv-list-row"
@@ -396,14 +397,8 @@ export function OverviewPage({
                 />
               )}
               <Button href="/organizations">Open Organizations</Button>
-              <div
-                style={{
-                  borderTop: "1px solid #29313d",
-                  marginTop: 22,
-                  paddingTop: 20,
-                }}
-              >
-                <h3 style={{ fontSize: 12 }}>Commission status</h3>
+              <div className="nv-commission-status">
+                <h3>Commission status</h3>
                 <div className="nv-goal">
                   <strong>{money(earned)}</strong>
                   <p className="nv-caption">Paid · verified settlement</p>
@@ -560,7 +555,7 @@ export function LeadsPage({
             </Card>
           </div>
         ) : pipeline ? (
-          <div className="nv-board">
+          <div className="nv-board fit-grow">
             {stages
               .filter((s) => !["lost", "disqualified"].includes(s))
               .map((s) => (
@@ -1933,10 +1928,9 @@ export function AnalyticsPage({
                 </ResponsiveContainer>
               </div>
             </Card>
-            <div style={{ height: 18 }} />
-            <div className="nv-grid-equal">
+            <div className="nv-grid-equal nv-section-gap">
               <Card title="Stage health">
-                {chart.map((s) => (
+                <FitList noun="stages">{chart.map((s) => (
                   <Link
                     href={`/pipeline?stage=${s.stage.toLowerCase()}`}
                     key={s.stage}
@@ -1952,7 +1946,7 @@ export function AnalyticsPage({
                     </div>
                     <span>{s.count} Leads</span>
                   </Link>
-                ))}
+                ))}</FitList>
               </Card>
               <Card title="Attention needed">
                 <DetailRows

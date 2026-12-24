@@ -1,4 +1,5 @@
 "use client";
+import { FitList } from "./fit";
 import {
   date,
   label,
@@ -388,7 +389,7 @@ export function TeamPage({
                 <div className="nv-grid">
                   <Card title="Coverage">
                     <TerritoryMap />
-                    {territories.map((t) => (
+                    <FitList noun="territories">{territories.map((t) => (
                       <Link
                         key={t._id}
                         className="nv-list-row"
@@ -404,7 +405,7 @@ export function TeamPage({
                         <Badge>{t.status}</Badge>
                         <ArrowRight size={13} />
                       </Link>
-                    ))}
+                    ))}</FitList>
                   </Card>
                   <Card title="Coverage rules">
                     <p className="nv-caption">
@@ -439,7 +440,7 @@ export function TeamPage({
                   Workload defaults and personal coordination preferences live
                   within effective platform policy.
                 </p>
-                {members.map((member) => (
+                <FitList noun="members">{members.map((member) => (
                   <div className="nv-list-row" key={member._id}>
                     <Avatar name={member.name} small />
                     <div>
@@ -448,7 +449,7 @@ export function TeamPage({
                     </div>
                     <Badge>Assigned team</Badge>
                   </div>
-                ))}
+                ))}</FitList>
                 <div className="nv-form-actions">
                   <Button href="/settings/preferences">
                     My coordination preferences

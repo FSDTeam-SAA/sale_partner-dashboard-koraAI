@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./novya.css";
+import "./fit.css";
+import "./overlays.css";
 import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {

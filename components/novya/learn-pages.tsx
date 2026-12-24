@@ -1,4 +1,5 @@
 "use client";
+import { FitList } from "./fit";
 import api from "@/lib/axios";
 import {
   date,
@@ -113,7 +114,7 @@ export function LearnPage({
     } catch {}
   }
   const courseCards = (rows: Entity[]) => (
-    <div className="nv-course-grid">
+    <FitList className="nv-course-grid" noun="courses">
       {rows.map((c) => {
         const a = assignments.data?.find((a) => a.course_id?._id === c._id),
           progress = c.lessons?.length
@@ -141,7 +142,7 @@ export function LearnPage({
           </Card>
         );
       })}
-    </div>
+    </FitList>
   );
   const knowledgeList = (
     <Card title="Verified commercial guidance">
@@ -723,7 +724,7 @@ export function LearnPage({
             </Metrics>
             <div className="nv-grid">
               <Card title="Current learning">
-                {assignments.data?.map((a) => (
+                <FitList noun="courses">{assignments.data?.map((a) => (
                   <Link
                     className="nv-list-row"
                     key={a._id}
@@ -748,7 +749,7 @@ export function LearnPage({
                     </div>
                     <Badge>{a.state}</Badge>
                   </Link>
-                ))}
+                ))}</FitList>
                 {!assignments.data?.length && (
                   <Empty
                     title="Start your learning journey"
@@ -759,7 +760,7 @@ export function LearnPage({
                 )}
               </Card>
               <Card title="Certificates">
-                {certificates.data?.map((c) => (
+                <FitList noun="certificates">{certificates.data?.map((c) => (
                   <button
                     className="nv-list-row"
                     style={{ width: "100%", textAlign: "left" }}
@@ -773,7 +774,7 @@ export function LearnPage({
                     </div>
                     <Badge>{c.state}</Badge>
                   </button>
-                ))}
+                ))}</FitList>
                 {!certificates.data?.length && (
                   <Empty
                     title="Your achievements belong here"
@@ -877,10 +878,10 @@ export function LearnPage({
                 description="Pick up from your last confirmed checkpoint."
               >
                 {pending.length ? (
-                  pending.slice(0, 3).map((a) => (
-                    <div key={a._id}>
+                  <FitList noun="courses" className="nv-continue-list">{pending.map((a) => (
+                    <div key={a._id} className="nv-continue-item">
                       <Badge>{a.required ? "Required" : a.state}</Badge>
-                      <h2 style={{ fontSize: 22, margin: "18px 0" }}>
+                      <h2 className="nv-continue-title">
                         {a.course_id?.title}
                       </h2>
                       <Progress
@@ -899,7 +900,7 @@ export function LearnPage({
                         </Button>
                       </div>
                     </div>
-                  ))
+                  ))}</FitList>
                 ) : (
                   <Empty
                     title="Ready for something new?"
@@ -922,8 +923,7 @@ export function LearnPage({
                 <Button href="/learn/progress">View My Progress</Button>
               </Card>
             </div>
-            <div style={{ height: 20 }} />
-            <Card title="Knowledge updates">
+            <Card title="Knowledge updates" className="nv-knowledge-updates">
               <div className="nv-grid-equal">
                 {knowledge.data?.slice(0, 4).map((a) => (
                   <Link

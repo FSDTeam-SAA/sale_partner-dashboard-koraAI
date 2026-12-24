@@ -55,7 +55,7 @@ import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Avatar, Badge, Button, Empty, Modal, SearchBox } from "./ui";
+import { Avatar, Badge, Button, Empty, HeaderTitleContext, Modal, SearchBox } from "./ui";
 type Nav = [string, string, LucideIcon];
 const daily: Nav[] = [
   ["/dashboard", "Overview", LayoutGrid],
@@ -166,6 +166,12 @@ export function NovyaShell({ children }: { children: ReactNode }) {
       .sort((a, b) => b[0].length - a[0].length)
       .find((n) => pathname === n[0] || pathname.startsWith(n[0] + "/"))?.[1] ||
     "Sales Partner";
+  const headerTitle =
+    primary === "assistant"
+      ? `Assistant${!["New Chat", "Assistant"].includes(title) ? ` · ${title}` : ""}`
+      : primary === "settings"
+        ? "Sales Partner Settings"
+        : title;
   const overview = useQuery({
     queryKey: ["sales", "/overview"],
     queryFn: async () => {
@@ -308,13 +314,12 @@ export function NovyaShell({ children }: { children: ReactNode }) {
           >
             <Menu size={18} />
           </button>
-          <strong>
-            {primary === "assistant"
-              ? `Assistant${!["New Chat", "Assistant"].includes(title) ? ` · ${title}` : ""}`
-              : primary === "settings"
-                ? "Sales Partner Settings"
-                : title}
-          </strong>
+          <div className="nv-header-title">
+            <span id="nv-back-slot" className="nv-back-slot" />
+            <strong>{headerTitle}</strong>
+            <span id="nv-crumb-slot" className="nv-crumb-slot" />
+          </div>
+          <div id="nv-topbar-actions" className="nv-topbar-actions" />
           <div className="nv-header-actions">
             <button
               className="nv-icon-button"
@@ -394,7 +399,9 @@ export function NovyaShell({ children }: { children: ReactNode }) {
               description="This view is available to your Sales Team Lead."
             />
           ) : (
-            children
+            <HeaderTitleContext.Provider value={headerTitle}>
+              {children}
+            </HeaderTitleContext.Provider>
           )}
         </main>
         <div className="nv-universal-plus">
