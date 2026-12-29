@@ -63,13 +63,17 @@ export function AssistantPage({
     folderRow = useRowSlice(folderGrid, folders.data || [], { minWidth: 220 });
   async function send() {
     if (!draft.trim() || m.isPending) return;
-    const result = await m.mutateAsync({
-      path: "/chat",
-      body: {
-        message: draft,
-        conversation_id: section === "conversation" ? id : undefined,
-      },
-    });
+    const result = await m
+      .mutateAsync({
+        path: "/chat",
+        body: {
+          message: draft,
+          conversation_id: section === "conversation" ? id : undefined,
+        },
+      })
+      // The server message is already shown and the draft stays for a retry.
+      .catch(() => null);
+    if (!result) return;
     setDraft("");
     router.push(`/assistant/conversation/${result._id}`);
   }

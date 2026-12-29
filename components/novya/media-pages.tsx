@@ -207,6 +207,18 @@ export function MediaPage({
       ))}
     </FitList>
   );
+  // The same limits the server enforces, checked as soon as files are chosen or dropped.
+  function choose(files: File[]) {
+    const ok = files.filter(
+      (f) =>
+        /\.(png|jpe?g|webp|pdf|txt|csv)$/i.test(f.name) &&
+        f.size <= 25 * 1024 * 1024,
+    );
+    if (ok.length < files.length)
+      toast.error("Use PNG, JPG, WebP, PDF, TXT or CSV files up to 25 MB.");
+    setPicked(ok);
+    setStep(ok.length ? 1 : 0);
+  }
   async function doUpload() {
     setUploading(true);
     try {
@@ -214,10 +226,13 @@ export function MediaPage({
         const b = new FormData();
         b.append("file", f);
         await m.mutateAsync({ path: "/assets", body: b });
+        // Saved files leave the list, so a retry after a failure cannot upload them twice.
+        setPicked((rest) => rest.filter((x) => x !== f));
       }
       setStep(2);
-      setPicked([]);
       toast.success("Files added to your library");
+    } catch {
+      /* The server message is already shown; the remaining files stay selected. */
     } finally {
       setUploading(false);
     }
@@ -614,8 +629,7 @@ export function MediaPage({
                       onDragOver={(e) => e.preventDefault()}
                       onDrop={(e) => {
                         e.preventDefault();
-                        setPicked(Array.from(e.dataTransfer.files));
-                        setStep(1);
+                        choose(Array.from(e.dataTransfer.files));
                       }}
                     >
                       <Upload size={35} />
@@ -629,8 +643,8 @@ export function MediaPage({
                         accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.csv"
                         aria-label="Choose media files"
                         onChange={(e) => {
-                          setPicked(Array.from(e.target.files || []));
-                          setStep(1);
+                          choose(Array.from(e.target.files || []));
+                          e.target.value = "";
                         }}
                       />
                     </div>

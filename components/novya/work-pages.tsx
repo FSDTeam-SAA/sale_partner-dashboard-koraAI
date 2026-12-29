@@ -85,6 +85,9 @@ export function TasksPage({
                 new Date(t.dueDate).toDateString() ===
                   new Date().toDateString()),
     );
+  // Calendar day in the viewer's own timezone (toISOString would give the UTC day).
+  const dayKey = (value?: string | Date) =>
+    value ? new Date(value).toLocaleDateString("en-CA") : "";
   const now = new Date(),
     week = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(now);
@@ -112,7 +115,7 @@ export function TasksPage({
         label="Due date"
         name="dueDate"
         type="datetime-local"
-        defaultValue={task?.dueDate?.slice(0, 16)}
+        defaultValue={task?.dueDate}
       />
       {!task && (
         <Field
@@ -170,12 +173,12 @@ export function TasksPage({
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await save(
-                  Object.fromEntries(new FormData(e.currentTarget)) as Record<
-                    string,
-                    string
-                  >,
-                );
+                const values = Object.fromEntries(
+                  new FormData(e.currentTarget),
+                ) as Record<string, string>;
+                if (values.dueDate)
+                  values.dueDate = new Date(values.dueDate).toISOString();
+                await save(values);
               }}
             >
               <div className="nv-form-grid">{form}</div>
@@ -427,8 +430,7 @@ export function TasksPage({
                             const dayTasks = tasks.filter(
                               (t) =>
                                 t.assignee_id === member.user_id &&
-                                t.dueDate?.slice(0, 10) ===
-                                  d.toISOString().slice(0, 10),
+                                dayKey(t.dueDate) === dayKey(d),
                             );
                             return (
                               <td key={d.toISOString()}>
@@ -437,7 +439,7 @@ export function TasksPage({
                                   onClick={() =>
                                     setDay({
                                       member,
-                                      date: d.toISOString().slice(0, 10),
+                                      date: dayKey(d),
                                     })
                                   }
                                 >
@@ -524,7 +526,9 @@ export function TasksPage({
                         ],
                         [
                           "Assigned by team",
-                          tasks.filter((t) => t.assignedBy).length,
+                          tasks.filter(
+                            (t) => t.assignedBy && t.assignedBy !== t.assignee_id,
+                          ).length,
                         ],
                       ]}
                     />
@@ -574,7 +578,7 @@ export function TasksPage({
             .filter(
               (t) =>
                 t.assignee_id === day?.member.user_id &&
-                t.dueDate?.slice(0, 10) === day?.date,
+                dayKey(t.dueDate) === day?.date,
             )
             .map((t) => (
               <Link
@@ -604,6 +608,21 @@ export function WorkflowsPage({ actions = false }: { actions?: boolean }) {
     [run, setRun] = useState<Entity>(),
     m = useSalesMutation();
   const icons = [Target, CalendarCheck, FileText, Users, Sparkles, Wallet];
+  // Readable names in previews and results instead of record ids and raw timestamps.
+  const words = (key: string) =>
+    key === "lead_id"
+      ? "Lead"
+      : label(key.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase());
+  const shown = (key: string, value: unknown) => {
+    const lead = leads.data?.find((l) => l._id === value);
+    if (lead) return lead.company || lead.name || "Lead";
+    if (key === "dueDate" && value)
+      return new Date(String(value)).toLocaleString("en-GB", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+    return /^[a-f0-9]{24}$/.test(String(value)) ? "Saved" : String(value);
+  };
   return (
     <>
       <PageTitle
@@ -684,7 +703,11 @@ export function WorkflowsPage({ actions = false }: { actions?: boolean }) {
                       <Badge>{r.status}</Badge>
                     </td>
                     <td>{date(r.createdAt)}</td>
-                    <td>{r.input?.lead_id || "Personal workflow"}</td>
+                    <td>
+                      {r.input?.lead_id
+                        ? shown("lead_id", r.input.lead_id)
+                        : "Personal workflow"}
+                    </td>
                     <td>
                       <Button onClick={() => setRun(r)}>Open</Button>
                     </td>
@@ -722,7 +745,7 @@ export function WorkflowsPage({ actions = false }: { actions?: boolean }) {
         {chosen?.fields?.map((f) => (
           <Field
             key={f}
-            label={f === "lead_id" ? "Lead" : label(f)}
+            label={words(f)}
             name={f}
             type={
               f === "dueDate"
@@ -786,8 +809,8 @@ export function WorkflowsPage({ actions = false }: { actions?: boolean }) {
             <p>Your result is saved to its canonical record.</p>
             <DetailRows
               rows={Object.entries(run.result || {}).map(([k, v]) => [
-                label(k),
-                String(v),
+                words(k),
+                shown(k, v),
               ])}
             />
             <Button onClick={() => setRun(undefined)}>Back to workflows</Button>
@@ -797,8 +820,8 @@ export function WorkflowsPage({ actions = false }: { actions?: boolean }) {
             <Card title="Execution preview">
               <DetailRows
                 rows={Object.entries(run?.input || {}).map(([k, v]) => [
-                  label(k),
-                  v,
+                  words(k),
+                  shown(k, v),
                 ])}
               />
               <p className="nv-caption">{run?.impact?.summary}</p>

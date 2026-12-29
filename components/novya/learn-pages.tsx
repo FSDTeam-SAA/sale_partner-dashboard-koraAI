@@ -73,7 +73,7 @@ export function LearnPage({
     router = useRouter();
   const [term, setTerm] = useState(""),
     [tab, setTab] = useState("All"),
-    [lesson, setLesson] = useState(0),
+    [picked, setLesson] = useState<number>(),
     [question, setQuestion] = useState(0),
     [answers, setAnswers] = useState<Record<string, number>>({}),
     [result, setResult] = useState<{
@@ -89,9 +89,34 @@ export function LearnPage({
     article = knowledge.data?.find((a) => a._id === id),
     pending = assignments.data?.filter((a) => a.state !== "completed") || [],
     completed = assignments.data?.filter((a) => a.state === "completed") || [],
+    // Until a lesson is picked, resume at the first one not yet completed.
+    nextLesson =
+      course?.lessons?.findIndex(
+        (l) => !assignment?.completedLessons?.includes(l.key),
+      ) ?? 0,
+    lesson =
+      picked ??
+      (nextLesson < 0 ? (course?.lessons?.length || 1) - 1 : nextLesson),
     pct = assignments.data?.length
       ? Math.round((completed.length / assignments.data.length) * 100)
       : 0;
+  // Certificates run over years, so their dates need one.
+  const fullDate = (value?: string) =>
+    value
+      ? new Date(value).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })
+      : "—";
+  const courseTitle = (c: Entity) =>
+    courses.data?.find((x) => c.courseKey && x.courseKey === c.courseKey)
+      ?.title ||
+    assignments.data?.find((a) => a.certificate_id === c._id)?.course_id
+      ?.title ||
+    String(c.courseKey || "Course")
+      .replace(/-/g, " ")
+      .replace(/^\w/, (x) => x.toUpperCase());
   async function learnMutation(path: string, body: unknown) {
     setBusy(true);
     try {
@@ -769,8 +794,8 @@ export function LearnPage({
                   >
                     <Award size={17} />
                     <div>
-                      <strong>{c.courseKey}</strong>
-                      <small>Expires {date(c.expiresAt)}</small>
+                      <strong>{courseTitle(c)}</strong>
+                      <small>Expires {fullDate(c.expiresAt)}</small>
                     </div>
                     <Badge>{c.state}</Badge>
                   </button>
@@ -982,12 +1007,12 @@ export function LearnPage({
         <div className="nv-certificate">
           <Award size={35} style={{ margin: "auto" }} />
           <p>NOVYA · CERTIFICATE OF COMPLETION</p>
-          <h2>{cert?.courseKey}</h2>
+          <h2>{cert && courseTitle(cert)}</h2>
           <p>Course version {cert?.courseVersion}</p>
           <DetailRows
             rows={[
-              ["Issued", date(cert?.issuedAt)],
-              ["Valid until", date(cert?.expiresAt)],
+              ["Issued", fullDate(cert?.issuedAt)],
+              ["Valid until", fullDate(cert?.expiresAt)],
               ["Status", label(cert?.state)],
               ["Certificate ID", cert?._id],
             ]}

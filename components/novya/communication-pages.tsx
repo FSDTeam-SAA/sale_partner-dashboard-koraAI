@@ -80,6 +80,15 @@ export function CalendarPage() {
     upcoming = events
       .filter((e) => new Date(e.endsAt) > new Date())
       .slice(0, 5);
+  // 07:00-18:00, widened so that early or late meetings of this week stay visible.
+  const weekHours = events
+      .filter((e) => days.some((d) => isSameDay(new Date(e.startsAt), d)))
+      .map((e) => new Date(e.startsAt).getHours()),
+    firstHour = Math.min(7, ...weekHours),
+    hours = Array.from(
+      { length: Math.max(18, ...weekHours) - firstHour + 1 },
+      (_, i) => firstHour + i,
+    );
   const form = (
     <>
       <Field
@@ -169,6 +178,7 @@ export function CalendarPage() {
           onChange={setView}
         />
         <Button
+          ariaLabel="Previous period"
           onClick={() =>
             setCurrent(
               view === "Month"
@@ -183,6 +193,7 @@ export function CalendarPage() {
           {format(current, view === "Day" ? "EEE, dd MMM yyyy" : "MMMM yyyy")}
         </span>
         <Button
+          ariaLabel="Next period"
           onClick={() =>
             setCurrent(
               view === "Month"
@@ -307,7 +318,7 @@ export function CalendarPage() {
                       {format(d, "EEE d")}
                     </div>
                   ))}
-                  {Array.from({ length: 12 }, (_, i) => i + 7).map((hour) => (
+                  {hours.map((hour) => (
                     <Fragment key={hour}>
                       <div>{String(hour).padStart(2, "0")}:00</div>
                       {days.map((d) => (
@@ -637,6 +648,7 @@ export function InboxPage() {
                     />
                     <Button
                       primary
+                      ariaLabel="Send message"
                       type="submit"
                       disabled={!draft.trim() || m.isPending}
                     >
@@ -670,6 +682,14 @@ export function InboxPage() {
             </aside>
           </div>
         </DataState>
+      ) : email.error && /connect/i.test(errorMessage(email.error)) ? (
+        <Empty
+          title="Connect your work email"
+          description={errorMessage(email.error)}
+          action={
+            <Button href="/settings/connections">Connect account</Button>
+          }
+        />
       ) : (
         <DataState
           pending={email.isPending}

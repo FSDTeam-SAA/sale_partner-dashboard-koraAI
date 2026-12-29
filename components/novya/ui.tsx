@@ -354,6 +354,16 @@ export function Modal({
     </Dialog>
   );
 }
+// datetime-local inputs speak local time without a zone, the API stores UTC.
+const localDateTime = (value?: string | number) => {
+  if (typeof value !== "string" || !value) return value;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime())
+    ? value
+    : new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16);
+};
 export function Field({
   label: caption,
   name,
@@ -395,7 +405,9 @@ export function Field({
         <input
           name={name}
           type={type}
-          defaultValue={defaultValue}
+          defaultValue={
+            type === "datetime-local" ? localDateTime(defaultValue) : defaultValue
+          }
           required={required}
           placeholder={placeholder}
           min={type === "number" ? 0 : undefined}
@@ -437,6 +449,12 @@ export function FormModal({
           const values = Object.fromEntries(
             new FormData(e.currentTarget).entries(),
           ) as Record<string, string>;
+          e.currentTarget
+            .querySelectorAll<HTMLInputElement>('input[type="datetime-local"]')
+            .forEach((input) => {
+              if (input.name && input.value)
+                values[input.name] = new Date(input.value).toISOString();
+            });
           setSaving(true);
           try {
             await onSubmit(values);

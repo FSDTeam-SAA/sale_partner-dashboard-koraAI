@@ -143,7 +143,7 @@ export function LeadForm({
         label="Next action"
         name="nextActionAt"
         type="datetime-local"
-        defaultValue={values?.nextActionAt?.slice(0, 16)}
+        defaultValue={values?.nextActionAt}
       />
       <Field
         label="Source / consent"
@@ -457,7 +457,9 @@ export function LeadsPage({
           generator
             ? "Lead Generator"
             : team
-              ? "Lead Assignments"
+              ? pipeline
+                ? "Team Pipeline"
+                : "Lead Assignments"
               : pipeline
                 ? "Pipeline"
                 : "Leads"
@@ -497,7 +499,17 @@ export function LeadsPage({
             ...stages.map((s) => ({ value: s, label: label(s) })),
           ]}
         />
-        <Button href={pipeline ? "/leads" : "/pipeline"}>
+        <Button
+          href={
+            team
+              ? pipeline
+                ? "/team/assignments"
+                : "/team/pipeline"
+              : pipeline
+                ? "/leads"
+                : "/pipeline"
+          }
+        >
           {pipeline ? <List size={13} /> : <LayoutGrid size={13} />}{" "}
           {pipeline ? "List view" : "Pipeline view"}
         </Button>
@@ -1573,7 +1585,10 @@ export function AnalyticsPage({
     territories = d?.territories || [],
     territory = territories[0],
     rows = c.data?.accruals || [],
-    value = leads.reduce((s, l) => s + (l.estimatedValue || 0), 0);
+    value = leads.reduce((s, l) => s + (l.estimatedValue || 0), 0),
+    open = leads.filter(
+      (l) => !["won", "lost", "disqualified"].includes(l.status || ""),
+    );
   const chart = stages.slice(0, 8).map((s) => ({
     stage: label(s),
     value: leads
@@ -1859,10 +1874,7 @@ export function AnalyticsPage({
               />
               <Metric
                 label="Open opportunities"
-                value={
-                  leads.filter((l) => !["won", "lost"].includes(l.status || ""))
-                    .length
-                }
+                value={open.length}
               />
               <Metric
                 label="Won"
@@ -1953,11 +1965,11 @@ export function AnalyticsPage({
                   rows={[
                     [
                       "Missing next step",
-                      leads.filter((l) => !l.nextStep).length,
+                      open.filter((l) => !l.nextStep).length,
                     ],
                     [
                       "Overdue follow-ups",
-                      leads.filter(
+                      open.filter(
                         (l) =>
                           l.nextActionAt &&
                           new Date(l.nextActionAt) < new Date(),
